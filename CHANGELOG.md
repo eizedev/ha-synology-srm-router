@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-13
+
 ### Fixed
 
 - Signing in again after a certificate change: when the account is wrong once the new certificate
@@ -192,7 +194,8 @@ All notable changes to this project are documented here. The format follows
 - Each Home Assistant installation logs in under its own session name, so its sessions can be told
   apart in SRM.
 
-[Unreleased]: https://github.com/eizedev/ha-synology-srm-router/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/eizedev/ha-synology-srm-router/compare/v0.5.2...HEAD
+[0.5.2]: https://github.com/eizedev/ha-synology-srm-router/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/eizedev/ha-synology-srm-router/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/eizedev/ha-synology-srm-router/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/eizedev/ha-synology-srm-router/compare/v0.3.0...v0.4.0
