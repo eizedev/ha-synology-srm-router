@@ -142,6 +142,10 @@ CREDENTIALS = {
 }
 
 
+# Form errors only a different account fixes.
+ACCOUNT_ERRORS = frozenset({"invalid_auth", "two_factor", "not_admin"})
+
+
 class NoSerialError(SrmError):
     """The device reports no serial number, so it cannot be told apart from others."""
 
@@ -590,6 +594,10 @@ class SrmConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors["base"] = _error_key(err)
             else:
                 return await self._finish(self._get_reauth_entry(), data, probe)
+        return self._reauth_form(errors)
+
+    def _reauth_form(self, errors: dict[str, str]) -> ConfigFlowResult:
+        """Ask for the account of an existing entry."""
         return self.async_show_form(
             step_id="reauth_confirm",
             data_schema=self.add_suggested_values_to_schema(
@@ -632,6 +640,10 @@ class SrmConfigFlow(ConfigFlow, domain=DOMAIN):
                 probe = await _probe(self.hass, self._data)
             except Exception as err:  # the form shows the error; unexpected ones are logged
                 errors = {"base": _error_key(err)}
+                if step == "reauth_certificate" and errors["base"] in ACCOUNT_ERRORS:
+                    # The certificate is trusted now and the account is wrong: ask for it again.
+                    # Trusting again would repeat the same login until SRM's auto block bites.
+                    return self._reauth_form(errors)
             else:
                 return await self._finish(entry, self._data, probe)
         return self._confirm(step, errors, _entered(user_input), previous=entry.data)

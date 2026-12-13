@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Signing in again after a certificate change: when the account is wrong once the new certificate
+  is trusted, the dialog asks for the account again instead of showing the certificate, whose
+  *Trust* button repeated the same failed login until SRM's auto block blocked Home Assistant.
+
 ## [0.5.1] - 2026-11-02
 
 ### Changed
