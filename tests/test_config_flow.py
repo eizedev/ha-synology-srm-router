@@ -198,6 +198,29 @@ async def test_reauth_after_a_certificate_change(hass: HomeAssistant) -> None:
     assert result["reason"] == "reauth_successful"
 
 
+async def test_reauth_asks_for_the_account_again_after_a_trusted_certificate(
+    hass: HomeAssistant,
+) -> None:
+    # A wrong password after trusting the certificate must not be retried by trusting again.
+    entry = make_entry()
+    entry.add_to_hass(hass)
+    result = await entry.start_reauth_flow(hass)
+    ERRORS[ROUTER_HOST] = {"login": SrmCertificateError("changed")}
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], CREDENTIALS)
+    assert result["step_id"] == "reauth_certificate"
+    ERRORS[ROUTER_HOST] = {"login": SrmAuthenticationError(400, "SYNO.API.Auth")}
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["step_id"] == "reauth_confirm"
+    assert result["errors"] == {"base": "invalid_auth"}
+    ERRORS.clear()
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**CREDENTIALS, "password": "new"}
+    )
+    assert result["reason"] == "reauth_successful"
+    assert entry.data["password"] == "new"
+    assert entry.data[CONF_FINGERPRINT] == FINGERPRINT
+
+
 async def test_a_pin_without_fingerprint_is_confirmed_again(hass: HomeAssistant) -> None:
     # A pinned entry whose fingerprint got lost must not connect unchecked.
     entry = make_entry()
