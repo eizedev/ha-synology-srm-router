@@ -6,19 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-15
+
 ### Fixed
 
 - Signing in again after a certificate change: when SRM's auto block refuses the login once the
-  new certificate is trusted, the dialog asks for the account again, as it does for a wrong
-  account, instead of showing the certificate, whose *Trust* button only extended the block.
-  [#86](https://github.com/eizedev/ha-synology-srm-router/issues/86)
-- Reconfigure: when the stored account fails on the changed connection (wrong password,
-  two-factor, no admin rights, or SRM's auto block), the dialog asks for the account instead of
-  showing the same form again, whose every confirmation repeated the failed login until SRM's
-  auto block blocked Home Assistant. If the certificate changes while you enter the account,
-  the dialog shows the new one for you to confirm, as when signing in again.
-  [#85](https://github.com/eizedev/ha-synology-srm-router/issues/85),
-  [#90](https://github.com/eizedev/ha-synology-srm-router/issues/90)
+  new certificate is trusted, the dialog now asks for the account again. Before, it showed the
+  certificate again, and each *Trust* only extended the block.
+  [#86](https://github.com/eizedev/ha-synology-srm-router/issues/86), [#88](https://github.com/eizedev/ha-synology-srm-router/pull/88), thanks @bartolije.
+- Reconfigure: when the stored account fails on the changed connection, for example after a
+  password change or because of SRM's auto block, the dialog now asks for the account. Before,
+  each confirmation repeated the failed login until SRM's auto block blocked Home Assistant. If
+  the certificate changes while you enter the account, the dialog shows the new one to confirm.
+  [#85](https://github.com/eizedev/ha-synology-srm-router/issues/85), [#89](https://github.com/eizedev/ha-synology-srm-router/pull/89), thanks @bartolije; [#91](https://github.com/eizedev/ha-synology-srm-router/pull/91).
 
 ## [0.5.2] - 2026-12-13
 
@@ -209,7 +209,8 @@ All notable changes to this project are documented here. The format follows
 - Each Home Assistant installation logs in under its own session name, so its sessions can be told
   apart in SRM.
 
-[Unreleased]: https://github.com/eizedev/ha-synology-srm-router/compare/v0.5.2...HEAD
+[Unreleased]: https://github.com/eizedev/ha-synology-srm-router/compare/v0.5.3...HEAD
+[0.5.3]: https://github.com/eizedev/ha-synology-srm-router/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/eizedev/ha-synology-srm-router/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/eizedev/ha-synology-srm-router/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/eizedev/ha-synology-srm-router/compare/v0.4.0...v0.5.0
