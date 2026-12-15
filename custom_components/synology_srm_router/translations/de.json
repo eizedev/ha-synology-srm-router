@@ -99,6 +99,19 @@
         "description": "Bisher prüft Home Assistant das Zertifikat dieses Geräts. Ohne die Prüfung oder über reines HTTP kann jeder, der den Verkehr in deinem Netz mitlesen kann, das Passwort lesen; es wird gesendet, sobald du fortfährst. Mach nur weiter, wenn du das in Kauf nimmst; sonst brich ab. Hilfe: [Dokumentation]({docs})",
         "submit": "Ungeschützt fortfahren"
       },
+      "reconfigure_account": {
+        "title": "Konto erneut eingeben",
+        "description": "Home Assistant konnte sich mit dem gespeicherten Konto nicht bei {host} anmelden. Gib das Konto erneut ein, um die neue Verbindung zu speichern.",
+        "data": {
+          "username": "Benutzername",
+          "password": "Passwort"
+        },
+        "data_description": {
+          "username": "Ein SRM-Administratorkonto ohne Zwei-Faktor-Anmeldung; am besten ein eigenes Konto.",
+          "password": "Das Passwort des Kontos."
+        },
+        "submit": "Speichern"
+      },
       "reconfigure_certificate": {
         "title": "Zertifikat bestätigen",
         "description": "Das Gerät zeigt ein anderes Zertifikat als das bisher vertraute. Bisher vertraut: `{previous}` (ein Name steht für jedes gültige Zertifikat für diesen Namen, ein Fingerabdruck für genau ein Zertifikat).\n\nDas jetzt gezeigte Zertifikat:\n\n`{fingerprint}`\n\nVergleiche es mit dem Zertifikat, das der Browser unter {url} zeigt, und fahre nur fort, wenn beide übereinstimmen; Home Assistant vertraut dann genau diesem Zertifikat. [So vergleichst du]({docs})",
