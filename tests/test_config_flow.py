@@ -467,6 +467,44 @@ async def test_reconfigure_asks_for_the_account_when_the_stored_one_fails(
     assert result["reason"] == "reconfigure_successful"
     assert entry.data["host"] == host
     assert entry.data["password"] == "new"
+    # The certificate confirmed in this dialog is the one stored.
+    assert entry.data[CONF_CERTIFICATE_NAME] == (NAME if path == "by_name" else None)
+    assert entry.data[CONF_FINGERPRINT] == {
+        "same_certificate": FINGERPRINT,
+        "new_certificate": "cd" * 32,
+    }.get(path)
+
+
+async def test_reconfigure_account_confirms_a_certificate_that_changed_meanwhile(
+    hass: HomeAssistant,
+) -> None:
+    # As in reauth: the new certificate is shown, not an error the account form cannot fix.
+    entry = make_entry()
+    entry.add_to_hass(hass)
+    host = "192.0.2.9"
+    result = await entry.start_reconfigure_flow(hass)
+    ERRORS[host] = {"login": SrmAuthenticationError(400, "SYNO.API.Auth")}
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**CONNECTION, "host": host}
+    )
+    assert result["step_id"] == "reconfigure_account"
+    FINGERPRINTS[host] = "cd" * 32
+    ERRORS[host] = {"login": SrmCertificateError("changed"), "fingerprint": SrmConnectionError("x")}
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], CREDENTIALS)
+    assert result["step_id"] == "reconfigure_account"  # the certificate cannot be read: try again
+    assert result["errors"] == {"base": "cannot_connect"}
+    ERRORS[host] = {"login": SrmCertificateError("changed")}
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**CREDENTIALS, "password": "new"}
+    )
+    assert result["step_id"] == "reconfigure_certificate"
+    assert entry.data[CONF_FINGERPRINT] == FINGERPRINT  # nothing is pinned before confirmation
+    ERRORS.clear()
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.data["host"] == host
+    assert entry.data["password"] == "new"
+    assert entry.data[CONF_FINGERPRINT] == "cd" * 32
 
 
 async def test_reconfigure_with_the_same_certificate_needs_no_confirmation(

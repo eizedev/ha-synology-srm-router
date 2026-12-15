@@ -740,12 +740,24 @@ class SrmConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_reconfigure_account(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Ask for the account when the stored one fails on the changed connection."""
+        """Ask for the account when the stored one fails on the changed connection.
+
+        A certificate that changed meanwhile is shown for confirmation, as in reauth.
+        """
         errors: dict[str, str] = {}
         if user_input is not None:  # pragma: no branch - the steps before show the form
             data = {**self._data, **user_input}
             try:
                 probe = await _probe(self.hass, data)
+            except SrmCertificateError:
+                try:
+                    self._data = await self._check(data)
+                except Exception as err:  # the form shows the error; unexpected ones are logged
+                    errors["base"] = _error_key(err)
+                else:
+                    return self._confirm_again(
+                        "reconfigure_certificate", self._get_reconfigure_entry()
+                    )
             except Exception as err:  # the form shows the error; unexpected ones are logged
                 errors["base"] = _error_key(err)
             else:
