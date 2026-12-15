@@ -592,8 +592,9 @@ class SrmConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """Log in with the account entered for an existing entry and store it.
 
-        A certificate that no longer passes the check (it changed after the connection was read,
-        or the entry lost its name or pin) is shown for confirmation; the login then follows.
+        A certificate that no longer passes the check (it changed while the account was entered,
+        or, in reauth, the entry lost its name or pin) is shown for confirmation; the login then
+        follows.
         """
         errors: dict[str, str] = {}
         if user_input is not None:
