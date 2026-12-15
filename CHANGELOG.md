@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Signing in again after a certificate change: when SRM's auto block refuses the login once the
+  new certificate is trusted, the dialog asks for the account again, as it does for a wrong
+  account, instead of showing the certificate, whose *Trust* button only extended the block.
+  [#86](https://github.com/eizedev/ha-synology-srm-router/issues/86)
+
 ## [0.5.2] - 2026-12-13
 
 ### Fixed
