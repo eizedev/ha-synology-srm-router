@@ -55,9 +55,11 @@ When the certificate no longer passes the check (a pinned one was renewed, or on
 name expired or no longer fits the name), Home Assistant stops reading the device and asks you to
 sign in again. The dialog then names what was trusted so far and shows the new certificate. It
 never switches between a name and a pin on its own: to pin instead of a name, clear the name
-field. If the account is wrong once you trust the certificate, the dialog asks for the account
-again and keeps the certificate you trusted. Home Assistant raises a repair for this;
-[Ideas](ideas.md#sign-in-again-or-confirm-a-certificate) shows how to get it on your phone.
+field. Home Assistant raises a repair for this;
+[Ideas](ideas.md#sign-in-again-or-confirm-a-certificate) shows how to get it on your phone. If
+the login still fails once you trust the certificate (a wrong account, or SRM's auto block), the
+dialog asks for the account again. The certificate you trusted stays chosen until you close the
+dialog: nothing is stored before a login works.
 
 A device set up with a checked certificate never connects unchecked: if its stored name or
 fingerprint is missing, Home Assistant asks you to confirm the certificate again. Without a

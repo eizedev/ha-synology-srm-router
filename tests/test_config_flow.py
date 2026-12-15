@@ -198,27 +198,44 @@ async def test_reauth_after_a_certificate_change(hass: HomeAssistant) -> None:
     assert result["reason"] == "reauth_successful"
 
 
+@pytest.mark.parametrize(
+    ("call", "error", "key"),
+    [
+        ("login", SrmAuthenticationError(400, "SYNO.API.Auth"), "invalid_auth"),
+        ("login", SrmTwoFactorRequiredError(403, "SYNO.API.Auth"), "two_factor"),
+        ("get_system_info", SrmPermissionError(105, "SYNO.Core.System"), "not_admin"),
+        ("login", SrmBlockedError(407, "SYNO.API.Auth"), "blocked"),
+    ],
+)
+@pytest.mark.parametrize("by_name", [False, True], ids=["pinned", "by_name"])
 async def test_reauth_asks_for_the_account_again_after_a_trusted_certificate(
-    hass: HomeAssistant,
+    hass: HomeAssistant, call: str, error: Exception, key: str, by_name: bool
 ) -> None:
-    # A wrong password after trusting the certificate must not be retried by trusting again.
+    # Trusting the certificate again would repeat the failed login: ask for the account instead.
     entry = make_entry()
     entry.add_to_hass(hass)
     result = await entry.start_reauth_flow(hass)
     ERRORS[ROUTER_HOST] = {"login": SrmCertificateError("changed")}
+    if by_name:
+        TRUSTED[ROUTER_HOST] = (NAME,)
+        FINGERPRINTS[ROUTER_HOST] = "cd" * 32
     result = await hass.config_entries.flow.async_configure(result["flow_id"], CREDENTIALS)
-    assert result["step_id"] == "reauth_certificate"
-    ERRORS[ROUTER_HOST] = {"login": SrmAuthenticationError(400, "SYNO.API.Auth")}
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["step_id"] == ("reauth_certificate_public" if by_name else "reauth_certificate")
+    ERRORS[ROUTER_HOST] = {call: error}
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_CERTIFICATE_NAME: NAME} if by_name else {}
+    )
     assert result["step_id"] == "reauth_confirm"
-    assert result["errors"] == {"base": "invalid_auth"}
+    assert result["errors"] == {"base": key}
     ERRORS.clear()
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {**CREDENTIALS, "password": "new"}
     )
     assert result["reason"] == "reauth_successful"
     assert entry.data["password"] == "new"
-    assert entry.data[CONF_FINGERPRINT] == FINGERPRINT
+    # The certificate confirmed in this dialog is the one stored.
+    assert entry.data[CONF_CERTIFICATE_NAME] == (NAME if by_name else None)
+    assert entry.data[CONF_FINGERPRINT] == (None if by_name else FINGERPRINT)
 
 
 async def test_a_pin_without_fingerprint_is_confirmed_again(hass: HomeAssistant) -> None:

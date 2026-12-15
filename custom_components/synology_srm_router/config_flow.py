@@ -142,10 +142,6 @@ CREDENTIALS = {
 }
 
 
-# Form errors only a different account fixes.
-ACCOUNT_ERRORS = frozenset({"invalid_auth", "two_factor", "not_admin"})
-
-
 class NoSerialError(SrmError):
     """The device reports no serial number, so it cannot be told apart from others."""
 
@@ -172,6 +168,11 @@ def _error_key(err: Exception) -> str:  # noqa: PLR0911 - one per error class
         return "cannot_connect"
     LOGGER.exception("Unexpected error while connecting", exc_info=err)
     return "unknown"
+
+
+# Errors of _error_key that trusting the certificate again cannot fix: a wrong account, or SRM's
+# auto block, which every further login only extends.
+ACCOUNT_ERRORS = frozenset({"invalid_auth", "two_factor", "not_admin", "blocked"})
 
 
 async def _fingerprint(data: Mapping[str, Any]) -> str:
@@ -641,8 +642,8 @@ class SrmConfigFlow(ConfigFlow, domain=DOMAIN):
             except Exception as err:  # the form shows the error; unexpected ones are logged
                 errors = {"base": _error_key(err)}
                 if step == "reauth_certificate" and errors["base"] in ACCOUNT_ERRORS:
-                    # The certificate is trusted now and the account is wrong: ask for it again.
-                    # Trusting again would repeat the same login until SRM's auto block bites.
+                    # The certificate is trusted now; the account is wrong or SRM blocks us: back
+                    # to the account form, as trusting again would only repeat the same login.
                     return self._reauth_form(errors)
             else:
                 return await self._finish(entry, self._data, probe)
