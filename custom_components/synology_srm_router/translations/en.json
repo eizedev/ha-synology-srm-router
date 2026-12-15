@@ -99,6 +99,19 @@
         "description": "Home Assistant checks this device's certificate so far. Without the check, or over plain HTTP, anyone who can read traffic in your network could read the password, which is sent as soon as you continue. Continue only if you accept that; otherwise cancel. Help: [documentation]({docs})",
         "submit": "Continue unprotected"
       },
+      "reconfigure_account": {
+        "title": "Enter the account again",
+        "description": "Home Assistant could not sign in to {host} with the stored account. Enter the account again to save the new connection.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "username": "An SRM administrator account without two-factor authentication; a dedicated account is best.",
+          "password": "The account's password."
+        },
+        "submit": "Save"
+      },
       "reconfigure_certificate": {
         "title": "Confirm the certificate",
         "description": "The device presents a different certificate than the one trusted so far. Trusted so far: `{previous}` (a name stands for every valid certificate for that name, a fingerprint for exactly one certificate).\n\nThe certificate now presented:\n\n`{fingerprint}`\n\nCompare it with the certificate shown at {url} in a browser and continue only if both match; Home Assistant then trusts exactly this certificate. [How to compare]({docs})",

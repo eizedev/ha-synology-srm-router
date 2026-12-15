@@ -198,15 +198,16 @@ async def test_reauth_after_a_certificate_change(hass: HomeAssistant) -> None:
     assert result["reason"] == "reauth_successful"
 
 
-@pytest.mark.parametrize(
-    ("call", "error", "key"),
-    [
-        ("login", SrmAuthenticationError(400, "SYNO.API.Auth"), "invalid_auth"),
-        ("login", SrmTwoFactorRequiredError(403, "SYNO.API.Auth"), "two_factor"),
-        ("get_system_info", SrmPermissionError(105, "SYNO.Core.System"), "not_admin"),
-        ("login", SrmBlockedError(407, "SYNO.API.Auth"), "blocked"),
-    ],
-)
+# Login failures that only another account (or waiting out the auto block) fixes.
+ACCOUNT_FAILURES = [
+    ("login", SrmAuthenticationError(400, "SYNO.API.Auth"), "invalid_auth"),
+    ("login", SrmTwoFactorRequiredError(403, "SYNO.API.Auth"), "two_factor"),
+    ("get_system_info", SrmPermissionError(105, "SYNO.Core.System"), "not_admin"),
+    ("login", SrmBlockedError(407, "SYNO.API.Auth"), "blocked"),
+]
+
+
+@pytest.mark.parametrize(("call", "error", "key"), ACCOUNT_FAILURES)
 @pytest.mark.parametrize("by_name", [False, True], ids=["pinned", "by_name"])
 async def test_reauth_asks_for_the_account_again_after_a_trusted_certificate(
     hass: HomeAssistant, call: str, error: Exception, key: str, by_name: bool
@@ -420,6 +421,52 @@ async def test_reconfigure_confirms_a_new_certificate(hass: HomeAssistant) -> No
     assert result["reason"] == "reconfigure_successful"
     assert entry.data[CONF_FINGERPRINT] == "cd" * 32
     assert entry.data["host"] == "192.0.2.9"
+
+
+@pytest.mark.parametrize(("call", "error", "key"), ACCOUNT_FAILURES)
+@pytest.mark.parametrize("path", ["same_certificate", "new_certificate", "by_name", "unprotected"])
+async def test_reconfigure_asks_for_the_account_when_the_stored_one_fails(
+    hass: HomeAssistant, call: str, error: Exception, key: str, path: str
+) -> None:
+    # Saving or confirming again would repeat the failed login: ask for the account instead.
+    step = {
+        "new_certificate": "reconfigure_certificate",
+        "by_name": "reconfigure_certificate_public",
+        "unprotected": "reconfigure_unprotected",
+    }.get(path)  # the same certificate logs in at once
+    entry = make_entry()
+    entry.add_to_hass(hass)
+    host = "192.0.2.9"
+    connection: dict[str, object] = {**CONNECTION, "host": host}
+    if path in ("new_certificate", "by_name"):
+        FINGERPRINTS[host] = "cd" * 32
+    if path == "by_name":
+        TRUSTED[host] = (NAME,)
+    if path == "unprotected":
+        connection[CONF_VERIFY_CERTIFICATE] = False
+    result = await entry.start_reconfigure_flow(hass)
+    if step is None:
+        ERRORS[host] = {call: error}
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], connection)
+    if step is not None:
+        assert result["step_id"] == step
+        ERRORS[host] = {call: error}
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_CERTIFICATE_NAME: NAME} if path == "by_name" else {}
+        )
+    assert result["step_id"] == "reconfigure_account"
+    assert result["errors"] == {"base": key}
+    assert entry.data["host"] == ROUTER_HOST  # nothing is stored before a login works
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], CREDENTIALS)
+    assert result["step_id"] == "reconfigure_account"  # still failing: the account is asked again
+    assert result["errors"] == {"base": key}
+    ERRORS.clear()
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**CREDENTIALS, "password": "new"}
+    )
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.data["host"] == host
+    assert entry.data["password"] == "new"
 
 
 async def test_reconfigure_with_the_same_certificate_needs_no_confirmation(

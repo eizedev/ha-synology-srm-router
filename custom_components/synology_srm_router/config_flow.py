@@ -595,12 +595,12 @@ class SrmConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors["base"] = _error_key(err)
             else:
                 return await self._finish(self._get_reauth_entry(), data, probe)
-        return self._reauth_form(errors)
+        return self._account_form("reauth_confirm", errors)
 
-    def _reauth_form(self, errors: dict[str, str]) -> ConfigFlowResult:
+    def _account_form(self, step_id: str, errors: dict[str, str]) -> ConfigFlowResult:
         """Ask for the account of an existing entry."""
         return self.async_show_form(
-            step_id="reauth_confirm",
+            step_id=step_id,
             data_schema=self.add_suggested_values_to_schema(
                 probatio.Schema(CREDENTIALS), {CONF_USERNAME: self._data.get(CONF_USERNAME)}
             ),
@@ -641,10 +641,13 @@ class SrmConfigFlow(ConfigFlow, domain=DOMAIN):
                 probe = await _probe(self.hass, self._data)
             except Exception as err:  # the form shows the error; unexpected ones are logged
                 errors = {"base": _error_key(err)}
-                if step == "reauth_certificate" and errors["base"] in ACCOUNT_ERRORS:
-                    # The certificate is trusted now; the account is wrong or SRM blocks us: back
-                    # to the account form, as trusting again would only repeat the same login.
-                    return self._reauth_form(errors)
+                if errors["base"] in ACCOUNT_ERRORS:
+                    # The certificate is trusted now; the account is wrong or SRM blocks us: ask
+                    # for the account, as trusting again would only repeat the same login.
+                    account = (
+                        "reauth_confirm" if step.startswith("reauth") else "reconfigure_account"
+                    )
+                    return self._account_form(account, errors)
             else:
                 return await self._finish(entry, self._data, probe)
         return self._confirm(step, errors, _entered(user_input), previous=entry.data)
@@ -683,6 +686,9 @@ class SrmConfigFlow(ConfigFlow, domain=DOMAIN):
                 probe = await _probe(self.hass, data) if unchanged else None
             except Exception as err:  # the form shows the error; unexpected ones are logged
                 errors["base"] = _error_key(err)
+                if errors["base"] in ACCOUNT_ERRORS:
+                    self._data = data
+                    return self._account_form("reconfigure_account", errors)
             else:
                 if probe is None:
                     self._data = data
@@ -705,6 +711,8 @@ class SrmConfigFlow(ConfigFlow, domain=DOMAIN):
                 probe = await _probe(self.hass, self._data)
             except Exception as err:  # the form shows the error; unexpected ones are logged
                 errors["base"] = _error_key(err)
+                if errors["base"] in ACCOUNT_ERRORS:
+                    return self._account_form("reconfigure_account", errors)
             else:
                 return await self._finish(self._get_reconfigure_entry(), self._data, probe)
         return self.async_show_form(
@@ -728,6 +736,21 @@ class SrmConfigFlow(ConfigFlow, domain=DOMAIN):
         return await self._store_confirmed(
             "reconfigure_certificate", self._get_reconfigure_entry(), user_input
         )
+
+    async def async_step_reconfigure_account(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for the account when the stored one fails on the changed connection."""
+        errors: dict[str, str] = {}
+        if user_input is not None:  # pragma: no branch - the steps before show the form
+            data = {**self._data, **user_input}
+            try:
+                probe = await _probe(self.hass, data)
+            except Exception as err:  # the form shows the error; unexpected ones are logged
+                errors["base"] = _error_key(err)
+            else:
+                return await self._finish(self._get_reconfigure_entry(), data, probe)
+        return self._account_form("reconfigure_account", errors)
 
     async def _finish(
         self, entry: SrmConfigEntry, data: dict[str, Any], probe: Probe
