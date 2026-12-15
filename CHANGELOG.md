@@ -15,8 +15,8 @@ All notable changes to this project are documented here. The format follows
 - Reconfigure: when the stored account fails on the changed connection (wrong password,
   two-factor, no admin rights, or SRM's auto block), the dialog asks for the account instead of
   showing the same form again, whose every confirmation repeated the failed login until SRM's
-  auto block blocked Home Assistant. A certificate that changes meanwhile is shown for
-  confirmation there, as when signing in again.
+  auto block blocked Home Assistant. If the certificate changes while you enter the account,
+  the dialog shows the new one for you to confirm, as when signing in again.
   [#85](https://github.com/eizedev/ha-synology-srm-router/issues/85),
   [#90](https://github.com/eizedev/ha-synology-srm-router/issues/90)
 

@@ -475,8 +475,9 @@ async def test_reconfigure_asks_for_the_account_when_the_stored_one_fails(
     }.get(path)
 
 
+@pytest.mark.parametrize("by_name", [False, True], ids=["pinned", "by_name"])
 async def test_reconfigure_account_confirms_a_certificate_that_changed_meanwhile(
-    hass: HomeAssistant,
+    hass: HomeAssistant, by_name: bool
 ) -> None:
     # As in reauth: the new certificate is shown, not an error the account form cannot fix.
     entry = make_entry()
@@ -488,23 +489,35 @@ async def test_reconfigure_account_confirms_a_certificate_that_changed_meanwhile
         result["flow_id"], {**CONNECTION, "host": host}
     )
     assert result["step_id"] == "reconfigure_account"
+    # The certificate changes while the account is entered.
     FINGERPRINTS[host] = "cd" * 32
+    if by_name:
+        TRUSTED[host] = (NAME,)
     ERRORS[host] = {"login": SrmCertificateError("changed"), "fingerprint": SrmConnectionError("x")}
     result = await hass.config_entries.flow.async_configure(result["flow_id"], CREDENTIALS)
     assert result["step_id"] == "reconfigure_account"  # the certificate cannot be read: try again
     assert result["errors"] == {"base": "cannot_connect"}
     ERRORS[host] = {"login": SrmCertificateError("changed")}
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], CREDENTIALS)
+    step = "reconfigure_certificate_public" if by_name else "reconfigure_certificate"
+    assert result["step_id"] == step
+    assert entry.data[CONF_FINGERPRINT] == FINGERPRINT  # nothing is pinned before confirmation
+    confirmation = {CONF_CERTIFICATE_NAME: NAME} if by_name else {}
+    # The account still fails once the certificate is trusted: it is asked again.
+    ERRORS[host] = {"login": SrmAuthenticationError(400, "SYNO.API.Auth")}
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], confirmation)
+    assert result["step_id"] == "reconfigure_account"
+    assert result["errors"] == {"base": "invalid_auth"}
+    ERRORS.clear()
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {**CREDENTIALS, "password": "new"}
     )
-    assert result["step_id"] == "reconfigure_certificate"
-    assert entry.data[CONF_FINGERPRINT] == FINGERPRINT  # nothing is pinned before confirmation
-    ERRORS.clear()
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result["reason"] == "reconfigure_successful"
     assert entry.data["host"] == host
     assert entry.data["password"] == "new"
-    assert entry.data[CONF_FINGERPRINT] == "cd" * 32
+    # The certificate confirmed in this dialog is the one stored.
+    assert entry.data[CONF_CERTIFICATE_NAME] == (NAME if by_name else None)
+    assert entry.data[CONF_FINGERPRINT] == (None if by_name else "cd" * 32)
 
 
 async def test_reconfigure_with_the_same_certificate_needs_no_confirmation(

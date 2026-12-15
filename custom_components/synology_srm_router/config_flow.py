@@ -174,6 +174,12 @@ def _error_key(err: Exception) -> str:  # noqa: PLR0911 - one per error class
 # auto block, which every further login only extends.
 ACCOUNT_ERRORS = frozenset({"invalid_auth", "two_factor", "not_admin", "blocked"})
 
+# The step that asks for the account, per step that confirms a certificate of an existing entry.
+ACCOUNT_STEPS = {
+    "reauth_certificate": "reauth_confirm",
+    "reconfigure_certificate": "reconfigure_account",
+}
+
 
 async def _fingerprint(data: Mapping[str, Any]) -> str:
     return await get_certificate_fingerprint(
@@ -579,6 +585,16 @@ class SrmConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Ask for the password again; a changed certificate is shown for confirmation first."""
+        return await self._sign_in("reauth_certificate", self._get_reauth_entry(), user_input)
+
+    async def _sign_in(
+        self, certificate_step: str, entry: SrmConfigEntry, user_input: Mapping[str, Any] | None
+    ) -> ConfigFlowResult:
+        """Log in with the account entered for an existing entry and store it.
+
+        A certificate that no longer passes the check (it changed after the connection was read,
+        or the entry lost its name or pin) is shown for confirmation; the login then follows.
+        """
         errors: dict[str, str] = {}
         if user_input is not None:
             data = {**self._data, **user_input}
@@ -590,12 +606,12 @@ class SrmConfigFlow(ConfigFlow, domain=DOMAIN):
                 except Exception as err:  # the form shows the error; unexpected ones are logged
                     errors["base"] = _error_key(err)
                 else:
-                    return self._confirm_again("reauth_certificate", self._get_reauth_entry())
+                    return self._confirm_again(certificate_step, entry)
             except Exception as err:  # the form shows the error; unexpected ones are logged
                 errors["base"] = _error_key(err)
             else:
-                return await self._finish(self._get_reauth_entry(), data, probe)
-        return self._account_form("reauth_confirm", errors)
+                return await self._finish(entry, data, probe)
+        return self._account_form(ACCOUNT_STEPS[certificate_step], errors)
 
     def _account_form(self, step_id: str, errors: dict[str, str]) -> ConfigFlowResult:
         """Ask for the account of an existing entry."""
@@ -644,10 +660,7 @@ class SrmConfigFlow(ConfigFlow, domain=DOMAIN):
                 if errors["base"] in ACCOUNT_ERRORS:
                     # The certificate is trusted now; the account is wrong or SRM blocks us: ask
                     # for the account, as trusting again would only repeat the same login.
-                    account = (
-                        "reauth_confirm" if step.startswith("reauth") else "reconfigure_account"
-                    )
-                    return self._account_form(account, errors)
+                    return self._account_form(ACCOUNT_STEPS[step], errors)
             else:
                 return await self._finish(entry, self._data, probe)
         return self._confirm(step, errors, _entered(user_input), previous=entry.data)
@@ -740,29 +753,10 @@ class SrmConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_reconfigure_account(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Ask for the account when the stored one fails on the changed connection.
-
-        A certificate that changed meanwhile is shown for confirmation, as in reauth.
-        """
-        errors: dict[str, str] = {}
-        if user_input is not None:  # pragma: no branch - the steps before show the form
-            data = {**self._data, **user_input}
-            try:
-                probe = await _probe(self.hass, data)
-            except SrmCertificateError:
-                try:
-                    self._data = await self._check(data)
-                except Exception as err:  # the form shows the error; unexpected ones are logged
-                    errors["base"] = _error_key(err)
-                else:
-                    return self._confirm_again(
-                        "reconfigure_certificate", self._get_reconfigure_entry()
-                    )
-            except Exception as err:  # the form shows the error; unexpected ones are logged
-                errors["base"] = _error_key(err)
-            else:
-                return await self._finish(self._get_reconfigure_entry(), data, probe)
-        return self._account_form("reconfigure_account", errors)
+        """Ask for the account when the stored one fails on the changed connection."""
+        return await self._sign_in(
+            "reconfigure_certificate", self._get_reconfigure_entry(), user_input
+        )
 
     async def _finish(
         self, entry: SrmConfigEntry, data: dict[str, Any], probe: Probe

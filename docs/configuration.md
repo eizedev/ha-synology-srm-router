@@ -189,8 +189,8 @@ for a while, both can use the same account; the built-in tracker asks the router
   shown, so you can switch between its name and a pin. Switching a checked device to an
   unchecked certificate or to HTTP asks for confirmation before the password is sent. If the
   stored account fails on the new connection (a wrong account, or SRM's auto block), the dialog
-  asks for the account, and shows a certificate that changed meanwhile for you to confirm;
-  nothing is stored before a login works.
+  asks for the account. If the certificate changes while you enter it, the dialog shows the new
+  one for you to confirm. Nothing is stored before a login works.
 - Adding a device that is already set up, at a new address, updates the address of the existing
   entry instead.
 - When the password changed, or the certificate no longer passes the check, Home Assistant asks
