@@ -20,6 +20,7 @@ from aiosynologysrm import (
     FirewallRule,
     FirewallRules,
     Ipv6Prefixes,
+    MeshNodes,
     NetworkDevices,
     SrmAuthenticationError,
     SrmBlockedError,
@@ -81,7 +82,7 @@ type SrmConfigEntry = ConfigEntry[SrmRuntimeData]
 
 @dataclass(kw_only=True)
 class FastData:
-    """What changes quickly: load, clients, Wi-Fi clients, Ethernet ports, WAN."""
+    """What changes quickly: load, clients, Wi-Fi clients, Ethernet ports, mesh points, WAN."""
 
     utilization: Utilization | None = None
     devices: NetworkDevices | None = None
@@ -89,6 +90,7 @@ class FastData:
     connection: ConnectionStatus | None = None
     external_ip: tuple[ExternalIp, ...] = ()
     ports: EthPortInfo | None = None
+    mesh: MeshNodes | None = None
 
 
 @dataclass(kw_only=True)
@@ -254,6 +256,7 @@ class SrmFastCoordinator(DataUpdateCoordinator[FastData]):
             ("devices", self.client.get_network_devices),
             ("wifi", self.client.get_wifi_devices),
             ("ports", self.client.get_eth_port_info),
+            ("mesh", self.client.get_mesh_nodes),
         ):
             if getter.__name__ in self.supported:
                 calls[name] = getter

@@ -28,7 +28,7 @@ that minimum too; a test keeps them equal.
 - **One config entry per SRM device.** Client locations are combined across all entries in
   `coordinator.LocationHub` with `aiosynologysrm.helpers.locate_clients()`. Do not query other
   entries' devices from an entry.
-- **Coordinators poll, entities never do.** Fast coordinator: load, clients, Wi-Fi clients, Ethernet ports, WAN.
+- **Coordinators poll, entities never do.** Fast coordinator: load, clients, Wi-Fi clients, Ethernet ports, mesh points, WAN.
   Slow coordinator: system information, plus the optional reads in `SLOW_READS` (DHCP leases,
   reservations and servers, firewall rules and hits, IPv6 prefixes on routers; USB volumes,
   Wi-Fi settings, status and networks). One failing fast

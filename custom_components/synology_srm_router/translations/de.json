@@ -381,6 +381,9 @@
       },
       "port_speed": {
         "name": "Port {port} Geschwindigkeit"
+      },
+      "mesh_point_clients": {
+        "name": "Mesh-Punkt {mesh_point} Clients"
       }
     },
     "binary_sensor": {
@@ -409,6 +412,20 @@
       },
       "port_link": {
         "name": "Port {port}"
+      },
+      "mesh_point": {
+        "name": "Mesh-Punkt {mesh_point}",
+        "state_attributes": {
+          "uplink": {
+            "name": "Uplink"
+          },
+          "band": {
+            "name": "Band"
+          },
+          "signal": {
+            "name": "Signal"
+          }
+        }
       }
     },
     "event": {

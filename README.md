@@ -34,6 +34,8 @@ changes a setting.
   notifications) when a fixed channel changes or a network is switched off or on.
 - An event when a client joins the network for the first time, with a blueprint for notifications.
 - Link and speed of every Ethernet port of routers and access points.
+- In a mesh: whether each mesh point is online and how many clients use it, and which one each
+  tracked client is on.
 - On routers: WAN connection, public IPv4 and IPv6 address and the delegated IPv6 prefix, whether
   the router is behind NAT, DHCP leases, reservations and pool usage, and the firewall rules with
   their hits; events (and a blueprint) when the IPv6 prefix or the firewall changes, also while

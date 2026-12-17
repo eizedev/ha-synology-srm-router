@@ -293,6 +293,7 @@ class SrmTracker(ScannerEntity, RestoreEntity):
             return {}
         return {
             "connected_to": self._hub.name_of(loc.source),
+            "mesh_point": loc.mesh_node_name,
             "connection": loc.connection,
             "radio": loc.radio_type,
             "signal": loc.signal,
