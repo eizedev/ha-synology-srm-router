@@ -109,7 +109,7 @@ give the device in Home Assistant stays. The tracker shows the device's name. It
 | Attribute | Meaning |
 | --- | --- |
 | connected_to | the router or access point the client uses |
-| mesh_point | only when the device in `connected_to` has mesh points: the node the client uses, as SRM names it (a mesh point, or the router itself) |
+| mesh_point | only when the device in `connected_to` has mesh points: the node the client uses, as SRM names it (a mesh point, or the router itself); stays while a read of the mesh points fails |
 | connection | `wifi` or `ethernet` |
 | radio, signal | for Wi-Fi clients |
 | located_by | `wifi_list` (the device's own Wi-Fi list, reliable) or `device_list` (a client list, which can lag behind) |

@@ -1,7 +1,7 @@
 # Contributing
 
 Thanks for helping. Reports from setups that are not tested yet help most: other models, other
-SRM versions, and mesh setups.
+SRM versions, and mesh points with a Wi-Fi uplink.
 
 ## Reporting a problem
 

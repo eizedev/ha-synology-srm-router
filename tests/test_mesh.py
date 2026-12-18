@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from contextlib import ExitStack
 from typing import Any
 from unittest.mock import patch
 
-from aiosynologysrm import MeshNode, MeshNodes, NetworkDevices, WifiDevices
+from aiosynologysrm import MeshNode, MeshNodes, NetworkDevices, SrmError, WifiDevices
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
@@ -142,11 +143,13 @@ async def test_no_mesh_entities_without_the_read(hass: HomeAssistant) -> None:
     assert not _mesh_entities(hass)
 
 
-async def _tracker(hass: HomeAssistant, node_id: int, node_name: str) -> Any:
-    """Set up a tracker for a client on this node and return its state."""
-    mac = "02:00:00:00:00:01"
+MAC = "02:00:00:00:00:01"
+
+
+def _client_on(node_id: int, node_name: str) -> Any:
+    """Patch the reads so that one tracked client uses this node."""
     client = {
-        "mac": mac,
+        "mac": MAC,
         "hostname": "tablet",
         "is_online": True,
         "connection": "wifi",
@@ -154,12 +157,21 @@ async def _tracker(hass: HomeAssistant, node_id: int, node_name: str) -> Any:
         "mesh_node_name": node_name,
     }
     devices = NetworkDevices.from_api({"devices": [client]})
-    with (
-        patch.object(FakeClient, "get_network_devices", _answer("get_network_devices", devices)),
-        patch.object(FakeClient, "get_wifi_devices", _answer("get_wifi_devices", WifiDevices())),
-    ):
-        await _setup(hass, tracked=[mac])
-        state = _state(hass, "device_tracker", mac)
+    stack = ExitStack()
+    stack.enter_context(
+        patch.object(FakeClient, "get_network_devices", _answer("get_network_devices", devices))
+    )
+    stack.enter_context(
+        patch.object(FakeClient, "get_wifi_devices", _answer("get_wifi_devices", WifiDevices()))
+    )
+    return stack
+
+
+async def _tracker(hass: HomeAssistant, node_id: int, node_name: str) -> Any:
+    """Set up a tracker for a client on this node and return its state."""
+    with _client_on(node_id, node_name):
+        await _setup(hass, tracked=[MAC])
+    state = _state(hass, "device_tracker", MAC)
     assert state.state == "home"
     assert state.attributes["connected_to"]
     return state
@@ -176,3 +188,25 @@ async def test_a_tracker_has_no_mesh_point_without_a_mesh(hass: HomeAssistant) -
     """A standalone router names itself, as node 0, for each of its clients."""
     state = await _tracker(hass, 0, "Router")
     assert "mesh_point" not in state.attributes
+
+
+async def test_a_tracker_keeps_its_mesh_point_while_the_mesh_read_fails(
+    hass: HomeAssistant,
+) -> None:
+    """One failed mesh read does not take `mesh_point` away; a read without mesh points does."""
+
+    async def fail(self: FakeClient) -> MeshNodes:
+        raise SrmError("timeout")
+
+    fail.__name__ = "get_mesh_nodes"
+    with _client_on(1, "Attic"):
+        with _mesh(WIRELESS):
+            await _setup(hass, tracked=[MAC])
+        with patch.object(FakeClient, "get_mesh_nodes", fail):
+            await _refresh(hass)
+        assert _state(hass, "binary_sensor", f"{ROUTER}_mesh_point_1_connected").state == (
+            "unavailable"
+        )
+        assert _state(hass, "device_tracker", MAC).attributes["mesh_point"] == "Attic"
+        await _refresh(hass)
+    assert "mesh_point" not in _state(hass, "device_tracker", MAC).attributes

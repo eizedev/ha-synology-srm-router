@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from aiosynologysrm import MeshNode
 
-from .coordinator import FastData
+if TYPE_CHECKING:  # the coordinator imports this module
+    from .coordinator import FastData
 
 
 def mesh_points(data: FastData) -> dict[int, MeshNode]:

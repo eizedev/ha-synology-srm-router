@@ -34,8 +34,9 @@ no addresses, names, passwords or the certificate fingerprint. Attach them to a 
   once when it works again. On an RT2600ac this happened around SRM's own updates of its GeoIP
   database and IP block list.
 - SRM keeps clients it saw long ago; *Show all known clients* lists them, the default list does not.
-- Mesh setups are untested; the integration was developed with a router and a standalone access
-  point. Reports are welcome.
+- Mesh setups were checked on a router with wired mesh points: their connection, their client
+  counts and `mesh_point` on trackers. A mesh point with a Wi-Fi uplink, and with it the
+  attributes `band` and `signal`, is not tested yet. Reports are welcome.
 - Wired clients behind an access point's LAN port appear on the router.
 - The public IPv4 address is what SRM last recorded; it can lag behind a change.
 
