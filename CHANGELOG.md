@@ -10,7 +10,7 @@ All notable changes to this project are documented here. The format follows
 
 - Mesh points of a mesh router: a connection sensor (with uplink, band and signal) and a client
   count for each, and the tracker attribute `mesh_point`, which says which node a client uses
-  and stays while a read of the mesh points fails.
+  and is kept when a single read of the mesh points fails.
 
 ## [0.5.3] - 2026-12-15
 
