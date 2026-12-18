@@ -1,4 +1,4 @@
-"""Binary sensors: WAN connection, behind NAT, Wi-Fi networks on or off, Ethernet port links."""
+"""Binary sensors: WAN, behind NAT, Wi-Fi networks on or off, port links, mesh points."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from aiosynologysrm import WifiNetworkProfile, WifiNetworkRadio, helpers
+from aiosynologysrm import MeshNode, WifiNetworkProfile, WifiNetworkRadio, helpers
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
@@ -18,6 +18,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import FastData, SrmConfigEntry, SrmFastCoordinator, SrmSlowCoordinator
 from .entity import SrmEntity
+from .mesh import mesh_point_label, mesh_points
 from .ports import own_ports, port_label
 from .wifi import band_label, networks
 
@@ -72,6 +73,30 @@ async def async_setup_entry(
         async_add_entities(SrmBinarySensor(entry, runtime.fast, d) for d in BINARY_SENSORS)
     _add_networks(entry, async_add_entities)
     _add_ports(entry, async_add_entities)
+    _add_mesh_points(entry, async_add_entities)
+
+
+@callback
+def _add_mesh_points(
+    entry: SrmConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
+) -> None:
+    """Add a connection sensor for every mesh point, as they appear."""
+    fast = entry.runtime_data.fast
+    added: set[int] = set()
+
+    @callback
+    def _update() -> None:
+        new = [
+            SrmMeshPointSensor(entry, node_id, node)
+            for node_id, node in mesh_points(fast.data).items()
+            if node_id not in added
+        ]
+        if new:
+            added.update(sensor.node_id for sensor in new)
+            async_add_entities(new)
+
+    _update()
+    entry.async_on_unload(fast.async_add_listener(_update))
 
 
 @callback
@@ -210,3 +235,53 @@ class SrmPortLinkSensor(SrmEntity[SrmFastCoordinator], BinarySensorEntity):
         """Whether the port has a link."""
         port = own_ports(self.coordinator.data).get(self.port)
         return port.has_link if port else None
+
+
+class SrmMeshPointSensor(SrmEntity[SrmFastCoordinator], BinarySensorEntity):
+    """Whether a mesh point is connected to the router."""
+
+    _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
+    # The signal changes often; the history does not need it.
+    _unrecorded_attributes = frozenset({"signal"})
+
+    def __init__(self, entry: SrmConfigEntry, node_id: int, node: MeshNode) -> None:
+        """Bind the sensor to one mesh point, by SRM's node id; named as in SRM."""
+        super().__init__(
+            entry,
+            entry.runtime_data.fast,
+            BinarySensorEntityDescription(
+                key=f"mesh_point_{node_id}_connected", translation_key="mesh_point"
+            ),
+        )
+        self.node_id = node_id
+        self._attr_translation_placeholders = {"mesh_point": mesh_point_label(node)}
+
+    @property
+    def _node(self) -> MeshNode | None:
+        return mesh_points(self.coordinator.data).get(self.node_id)
+
+    @property
+    def available(self) -> bool:
+        """Unavailable while the router does not list the mesh point."""
+        return super().available and self._node is not None
+
+    @property
+    def is_on(self) -> bool | None:
+        """Whether SRM reports the mesh point online."""
+        node = self._node
+        if node is None or node.network_status is None:
+            return None
+        return node.network_status == "online"
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """How the mesh point reaches the router; band and signal only over Wi-Fi."""
+        node = self._node
+        if node is None or node.is_wireless is None:
+            return {}
+        signal = node.signalstrength  # -1 when SRM has none
+        return {
+            "uplink": "wifi" if node.is_wireless else "ethernet",
+            "band": (node.band or None) if node.is_wireless else None,
+            "signal": signal if node.is_wireless and signal is not None and signal >= 0 else None,
+        }

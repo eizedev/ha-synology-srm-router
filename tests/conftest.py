@@ -22,6 +22,7 @@ from aiosynologysrm import (
     FirewallHitCount,
     FirewallRules,
     Ipv6Prefixes,
+    MeshNodes,
     NetworkDevices,
     SrmCertificateError,
     StorageVolumes,
@@ -164,6 +165,10 @@ class FakeClient:
     async def get_eth_port_info(self) -> EthPortInfo:
         self._raise("get_eth_port_info")
         return EthPortInfo.from_api(load(self.folder, "eth_port_info"))
+
+    async def get_mesh_nodes(self) -> MeshNodes:
+        self._raise("get_mesh_nodes")
+        return MeshNodes.from_api(load(self.folder, "mesh_nodes"))
 
     async def get_wifi_networks(self) -> WifiNetworks:
         self._raise("get_wifi_networks")

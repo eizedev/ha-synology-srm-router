@@ -289,6 +289,7 @@ async def test_options_of_an_entry_that_is_not_loaded(hass: HomeAssistant) -> No
 class _Hub:
     def __init__(self, locations: dict[str, helpers.ClientLocation]) -> None:
         self.locations = locations
+        self.loaded: dict[str, Any] = {}
         self.missing: frozenset[str] = frozenset()
         self.anything_available = True
 

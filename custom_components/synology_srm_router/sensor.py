@@ -1,4 +1,4 @@
-"""Sensors: load, traffic, clients, WAN, IPv6 prefix, DHCP, firewall hits and USB storage."""
+"""Sensors: load, traffic, clients, WAN, IPv6, DHCP, firewall hits, USB storage, mesh points."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from typing import Any
 from aiosynologysrm import (
     DhcpServer,
     FirewallRule,
+    MeshNode,
     StorageVolume,
     WifiRadioSetting,
     WifiRadioState,
@@ -43,6 +44,7 @@ from .coordinator import (
 )
 from .entity import SrmEntity
 from .firewall import address_key, rule_label, rule_rows
+from .mesh import mesh_point_label, mesh_points
 from .ports import own_ports, port_label
 from .wifi import band_label, radios, width_label
 
@@ -362,6 +364,30 @@ async def async_setup_entry(
     async_add_entities(entities)
     _add_dynamic(hass, entry, async_add_entities)
     _add_ports(entry, async_add_entities)
+    _add_mesh_points(entry, async_add_entities)
+
+
+@callback
+def _add_mesh_points(
+    entry: SrmConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
+) -> None:
+    """Add a client count for every mesh point, as they appear."""
+    fast = entry.runtime_data.fast
+    added: set[int] = set()
+
+    @callback
+    def _update() -> None:
+        new = [
+            SrmMeshPointClientsSensor(entry, node_id, node)
+            for node_id, node in mesh_points(fast.data).items()
+            if node_id not in added
+        ]
+        if new:
+            added.update(sensor.node_id for sensor in new)
+            async_add_entities(new)
+
+    _update()
+    entry.async_on_unload(fast.async_add_listener(_update))
 
 
 @callback
@@ -866,3 +892,36 @@ class SrmPortSpeedSensor(SrmEntity[SrmFastCoordinator], SensorEntity):
         """The link speed in Mbit/s."""
         port = own_ports(self.coordinator.data).get(self.port)
         return port.link_speed if port else None
+
+
+class SrmMeshPointClientsSensor(SrmEntity[SrmFastCoordinator], SensorEntity):
+    """How many clients SRM counts on one mesh point."""
+
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, entry: SrmConfigEntry, node_id: int, node: MeshNode) -> None:
+        """Bind the sensor to one mesh point, by SRM's node id; named as in SRM."""
+        super().__init__(
+            entry,
+            entry.runtime_data.fast,
+            SensorEntityDescription(
+                key=f"mesh_point_{node_id}_clients", translation_key="mesh_point_clients"
+            ),
+        )
+        self.node_id = node_id
+        self._attr_translation_placeholders = {"mesh_point": mesh_point_label(node)}
+
+    @property
+    def _node(self) -> MeshNode | None:
+        return mesh_points(self.coordinator.data).get(self.node_id)
+
+    @property
+    def available(self) -> bool:
+        """Unavailable while the router does not list the mesh point."""
+        return super().available and self._node is not None
+
+    @property
+    def native_value(self) -> int | None:
+        """The number of clients."""
+        node = self._node
+        return node.connected_devices if node else None
