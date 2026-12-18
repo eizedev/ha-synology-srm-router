@@ -67,6 +67,7 @@ from .const import (
     UPDATE_TIMEOUT,
 )
 from .firewall import rule_keys
+from .mesh import mesh_points
 
 SIGNAL_LOCATIONS = f"{DOMAIN}_locations"
 # A client seen for the first time: (entry id of the device it is on, MAC address).
@@ -247,6 +248,8 @@ class SrmFastCoordinator(DataUpdateCoordinator[FastData]):
         self.is_router = is_router
         self.blocked_since: datetime | None = None
         self.failing: set[str] = set()
+        # Whether the device has mesh points, kept while the mesh read fails.
+        self.has_mesh_points = False
 
     async def _async_update_data(self) -> FastData:
         await self._retry_after_block()
@@ -273,7 +276,10 @@ class SrmFastCoordinator(DataUpdateCoordinator[FastData]):
                 self._blocked()
             raise
         self._unblocked()
-        return FastData(**results)
+        data = FastData(**results)
+        if data.mesh is not None:
+            self.has_mesh_points = bool(mesh_points(data))
+        return data
 
     async def _retry_after_block(self) -> None:
         """Log in once more a while after a block; the library does not retry on its own."""
