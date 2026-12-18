@@ -35,6 +35,8 @@ hide:
   number of clients on it (all, per Wi-Fi band and wired), the last boot, used and free space
   per USB volume, the channel of each Wi-Fi radio, and whether each Wi-Fi network (primary,
   guest) is on, per band, and link and speed of every Ethernet port.
+- In a mesh: whether each mesh point is online and how many clients use it, and which one each
+  tracked client is on.
 - On routers: WAN connection, public IPv4 and IPv6 address, the delegated IPv6 prefix, and whether
   the router sits behind another router or the provider's carrier-grade NAT; DHCP leases,
   reservations and how full each network's pool is; the firewall's rules with their hits. Events

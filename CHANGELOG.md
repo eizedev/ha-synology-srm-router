@@ -13,6 +13,8 @@ All notable changes to this project are documented here. The format follows
 - Mesh points of a mesh router: a connection sensor (with uplink, band and signal) and a client
   count for each, and the tracker attribute `mesh_point`, which says which node a client uses
   and is kept when a single read of the mesh points fails.
+  They appear on their own after the next update; routers and access points without mesh points
+  get none.
   [#93](https://github.com/eizedev/ha-synology-srm-router/pull/93), [#98](https://github.com/eizedev/ha-synology-srm-router/pull/98), thanks @GeorgeWright.
 
 ## [0.5.3] - 2026-12-15
