@@ -6,11 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-18
+
 ### Added
 
 - Mesh points of a mesh router: a connection sensor (with uplink, band and signal) and a client
   count for each, and the tracker attribute `mesh_point`, which says which node a client uses
   and is kept when a single read of the mesh points fails.
+  [#93](https://github.com/eizedev/ha-synology-srm-router/pull/93), [#98](https://github.com/eizedev/ha-synology-srm-router/pull/98), thanks @GeorgeWright.
 
 ## [0.5.3] - 2026-12-15
 
@@ -215,7 +218,8 @@ All notable changes to this project are documented here. The format follows
 - Each Home Assistant installation logs in under its own session name, so its sessions can be told
   apart in SRM.
 
-[Unreleased]: https://github.com/eizedev/ha-synology-srm-router/compare/v0.5.3...HEAD
+[Unreleased]: https://github.com/eizedev/ha-synology-srm-router/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/eizedev/ha-synology-srm-router/compare/v0.5.3...v0.6.0
 [0.5.3]: https://github.com/eizedev/ha-synology-srm-router/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/eizedev/ha-synology-srm-router/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/eizedev/ha-synology-srm-router/compare/v0.5.0...v0.5.1
