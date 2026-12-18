@@ -33,8 +33,9 @@ that minimum too; a test keeps them equal.
   reservations and servers, firewall rules and hits, IPv6 prefixes on routers; USB volumes,
   Wi-Fi settings, status and networks). One failing fast
   read leaves its part empty, and only when every read fails does the update fail; a failing
-  optional slow read keeps its last value. A failing read is logged at info once, and once
-  when it works again (`gather_partial`). Reads the device does not offer are skipped, with
+  optional slow read keeps its last value. The fast coordinator's `has_mesh_points` also keeps
+  its last value while the mesh read fails, so `mesh_point` stays on trackers. A failing read
+  is logged at info once, and once when it works again (`gather_partial`). Reads the device does not offer are skipped, with
   their entities. Both coordinators share one client, so a remembered login error (auto block,
   credentials) stops both without another login.
 - **Events** compare each read with the last one and never fire for the state at startup or after
