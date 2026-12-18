@@ -32,6 +32,7 @@ from .coordinator import (
     device_identifier,
     get_hub,
 )
+from .mesh import mesh_points
 
 PARALLEL_UPDATES = 0
 
@@ -291,12 +292,16 @@ class SrmTracker(ScannerEntity, RestoreEntity):
         loc = self._shown
         if not self._connected or loc is None:
             return {}
-        return {
+        attributes = {
             "connected_to": self._hub.name_of(loc.source),
-            "mesh_point": loc.mesh_node_name,
             "connection": loc.connection,
             "radio": loc.radio_type,
             "signal": loc.signal,
             "located_by": loc.basis,
             "ip6_address": self._hub.ip6(self._attr_mac_address or ""),
         }
+        # Without a mesh, SRM names the device itself (node 0) for every client.
+        source = self._hub.loaded.get(loc.source or "")
+        if source is not None and mesh_points(source.runtime_data.fast.data):
+            attributes["mesh_point"] = loc.mesh_node_name
+        return attributes

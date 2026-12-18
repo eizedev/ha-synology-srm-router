@@ -9,6 +9,7 @@ from aiosynologysrm import MeshNode, MeshNodes, NetworkDevices, WifiDevices
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+import pytest
 
 from custom_components.synology_srm_router.coordinator import FastData
 from custom_components.synology_srm_router.mesh import mesh_point_label, mesh_points
@@ -141,15 +142,16 @@ async def test_no_mesh_entities_without_the_read(hass: HomeAssistant) -> None:
     assert not _mesh_entities(hass)
 
 
-async def test_a_tracker_names_its_mesh_point(hass: HomeAssistant) -> None:
+async def _tracker(hass: HomeAssistant, node_id: int, node_name: str) -> Any:
+    """Set up a tracker for a client on this node and return its state."""
     mac = "02:00:00:00:00:01"
     client = {
         "mac": mac,
         "hostname": "tablet",
         "is_online": True,
         "connection": "wifi",
-        "mesh_node_id": 1,
-        "mesh_node_name": "Attic",
+        "mesh_node_id": node_id,
+        "mesh_node_name": node_name,
     }
     devices = NetworkDevices.from_api({"devices": [client]})
     with (
@@ -159,4 +161,18 @@ async def test_a_tracker_names_its_mesh_point(hass: HomeAssistant) -> None:
         await _setup(hass, tracked=[mac])
         state = _state(hass, "device_tracker", mac)
     assert state.state == "home"
-    assert state.attributes["mesh_point"] == "Attic"
+    assert state.attributes["connected_to"]
+    return state
+
+
+@pytest.mark.parametrize(("node_id", "name"), [(1, "Attic"), (0, "Router")])
+async def test_a_tracker_names_its_mesh_point(hass: HomeAssistant, node_id: int, name: str) -> None:
+    with _mesh(WIRELESS):
+        state = await _tracker(hass, node_id, name)
+    assert state.attributes["mesh_point"] == name
+
+
+async def test_a_tracker_has_no_mesh_point_without_a_mesh(hass: HomeAssistant) -> None:
+    """A standalone router names itself, as node 0, for each of its clients."""
+    state = await _tracker(hass, 0, "Router")
+    assert "mesh_point" not in state.attributes
