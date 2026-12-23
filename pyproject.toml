@@ -16,12 +16,14 @@ dev = [
 
 [tool.uv]
 package = false
-# Home Assistant ships meteorjson, a fixed fork, and redirects every `import orjson` to it.
+# orjson has no release without GHSA-x24x-6cph-g679 and GHSA-8w9h-qcf8-jg86. Home Assistant still
+# requires it, but from 2026.12.2 on redirects every import to the fixed fork meteorjson. Remove this
+# once orjson is fixed or Home Assistant drops it. `uv pip install` here leaves orjson out too.
 exclude-dependencies = ["orjson"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# Home Assistant installs its httpx alias before respx is imported.
+# Keep respx's own plugin off, so that Home Assistant can install its httpx alias first.
 addopts = "-p no:respx"
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"

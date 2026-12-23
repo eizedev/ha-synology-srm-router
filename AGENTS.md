@@ -19,9 +19,8 @@ uv run ruff check . && uv run ruff format --check .
 uv run mypy                   # strict
 ```
 
-hassfest, the HACS check and the tests on the oldest supported Home Assistant (`hacs.json`) run in
-CI only. README, `docs/installation.md` and the demo's `requirements.txt` name that minimum too; a
-test keeps them equal.
+hassfest, the HACS check and the tests on the oldest supported Home Assistant run in CI only. How to
+raise that minimum: [CONTRIBUTING.md](CONTRIBUTING.md#development-setup).
 
 ## Rules that matter here
 
