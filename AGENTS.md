@@ -19,9 +19,9 @@ uv run ruff check . && uv run ruff format --check .
 uv run mypy                   # strict
 ```
 
-hassfest, the HACS check and the tests on the oldest supported Home Assistant (`hacs.json`,
-harness found by `scripts/oldest_ha.py`) run in CI only. README and `docs/installation.md` name
-that minimum too; a test keeps them equal.
+hassfest, the HACS check and the tests on the oldest supported Home Assistant (`hacs.json`) run in
+CI only. README, `docs/installation.md` and the demo's `requirements.txt` name that minimum too; a
+test keeps them equal.
 
 ## Rules that matter here
 
@@ -45,8 +45,7 @@ that minimum too; a test keeps them equal.
 - **Trackers**: routers own them (access points only without a router), in a fixed order, so the
   load order does not matter. A tracker holds its location for `LOCATION_GRACE` while the device
   it was on is missing. Each tracker provides `device_info` (MAC, name from SRM) and is its
-  device's main entity (`has_entity_name`, no name); `device_info` is `@final` in Home Assistant
-  2026.10 for type checkers only, hence the `type: ignore`. At setup, a registered tracker is
+  device's main entity (`has_entity_name`, no name). At setup, a registered tracker is
   provided again only if `hub.wants()` holds or the user changed it (`changed_by_user`); the rest
   stay in the registry, unavailable and deletable. Client devices of the entry with no entity left
   are removed (`async_remove_device`, never the router's or access point's own device).
@@ -60,7 +59,7 @@ that minimum too; a test keeps them equal.
   the setting is safe or the entry is removed, so an ignored repair stays ignored. Messages come from `strings.json` (`exceptions`).
 - **Texts**: every user-facing text is in `strings.json` and in both `translations/en.json` and
   `translations/de.json`. Do not name SRM menu paths you have not checked on a device.
-- **Schemas use `probatio`** (Home Assistant 2026.10), not voluptuous.
+- **Schemas use `probatio`**, not voluptuous.
 - **No personal data** in code, docs or tests. Test data comes from aiosynologysrm's anonymized
   fixtures in `tests/fixtures/`.
 - **Docs describe the current state**: update `README.md`, `docs/` and `CHANGELOG.md` (Keep a

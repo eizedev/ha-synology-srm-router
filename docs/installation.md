@@ -1,6 +1,6 @@
 # Installation
 
-Requires Home Assistant 2026.10.3 or newer. [HACS](https://hacs.xyz/) is the easy way; without
+Requires Home Assistant 2026.11.0 or newer. [HACS](https://hacs.xyz/) is the easy way; without
 it, see [Without HACS](#without-hacs).
 
 ## In HACS

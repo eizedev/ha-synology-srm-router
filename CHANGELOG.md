@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** requires Home Assistant 2026.11.0 or newer (before: 2026.10.3). On an older version
+  HACS keeps the installed version of the integration.
+
 ## [0.6.0] - 2026-12-18
 
 ### Added

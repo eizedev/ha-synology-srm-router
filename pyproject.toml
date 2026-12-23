@@ -7,7 +7,8 @@ dependencies = []
 
 [dependency-groups]
 dev = [
-    "pytest-homeassistant-custom-component==0.13.375",
+    "pytest-homeassistant==2026.12.3",  # its version is the Home Assistant version it pins
+    "pytest-cov>=7.1",
     "aiosynologysrm==0.10.0",
     "mypy>=1.15",
     "ruff>=0.11",
@@ -15,9 +16,13 @@ dev = [
 
 [tool.uv]
 package = false
+# Home Assistant ships meteorjson, a fixed fork, and redirects every `import orjson` to it.
+exclude-dependencies = ["orjson"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Home Assistant installs its httpx alias before respx is imported.
+addopts = "-p no:respx"
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 
@@ -60,5 +65,5 @@ explicit_package_bases = true
 implicit_reexport = true
 
 [[tool.mypy.overrides]]
-module = ["pytest_homeassistant_custom_component.*"]
+module = ["pytest_homeassistant.*"]
 ignore_missing_imports = true

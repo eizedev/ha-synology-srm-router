@@ -57,7 +57,7 @@ Home Assistant.
 
 Then add the integration once per router and per access point, router first; Home Assistant
 also finds them on the network and offers them. Requires Home
-Assistant 2026.10.3 or newer. Details: [Installation](https://ha-synology-srm-router.eize.dev/installation/).
+Assistant 2026.11.0 or newer. Details: [Installation](https://ha-synology-srm-router.eize.dev/installation/).
 
 Without HACS: download `synology_srm_router.zip` from the
 [latest release](https://github.com/eizedev/ha-synology-srm-router/releases/latest) and unpack it
