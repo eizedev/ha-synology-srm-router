@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** requires Home Assistant 2026.11.0 or newer (before: 2026.10.3). Home
+  Assistant's package for testing integrations starts with that version, and only tested versions
+  are supported. Update Home Assistant before you update the integration.
+
 ## [0.6.0] - 2026-12-18
 
 ### Added

@@ -31,11 +31,12 @@ from homeassistant.helpers import (
     device_registry as dr,
     entity_registry as er,
     issue_registry as ir,
+    label_registry as lr,
 )
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry, mock_restore_cache
+from pytest_homeassistant.common import MockConfigEntry, mock_restore_cache
 
 from custom_components.synology_srm_router import (
     async_remove_config_entry_device,
@@ -505,6 +506,7 @@ async def test_a_changed_tracker_of_a_forgotten_client_comes_back_away(
     entry = make_entry(track_all=True, tracked=[FORGOTTEN] if change == "chosen" else [])
     entry.add_to_hass(hass)
     ar.async_get(hass).async_create("Office")
+    lr.async_get(hass).async_create("Kept")
     item = _forgotten_tracker(hass, entry, device=change in DEVICE_CHANGES)
     if change in ENTITY_CHANGES:
         er.async_get(hass).async_update_entity(item.entity_id, **ENTITY_CHANGES[change])

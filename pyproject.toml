@@ -7,7 +7,8 @@ dependencies = []
 
 [dependency-groups]
 dev = [
-    "pytest-homeassistant-custom-component==0.13.375",
+    "pytest-homeassistant==2026.12.3",  # its version is the Home Assistant version it pins
+    "pytest-cov>=7.1",
     "aiosynologysrm==0.10.0",
     "mypy>=1.15",
     "ruff>=0.11",
@@ -15,9 +16,15 @@ dev = [
 
 [tool.uv]
 package = false
+# orjson has no release without GHSA-x24x-6cph-g679 and GHSA-8w9h-qcf8-jg86. Home Assistant still
+# requires it, but from 2026.12.2 on redirects every import to the fixed fork meteorjson. Remove this
+# once orjson is fixed or Home Assistant drops it. `uv pip install` here leaves orjson out too.
+exclude-dependencies = ["orjson"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Keep respx's own plugin off, so that Home Assistant can install its httpx alias first.
+addopts = "-p no:respx"
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 
@@ -60,5 +67,5 @@ explicit_package_bases = true
 implicit_reexport = true
 
 [[tool.mypy.overrides]]
-module = ["pytest_homeassistant_custom_component.*"]
+module = ["pytest_homeassistant.*"]
 ignore_missing_imports = true

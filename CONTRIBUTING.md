@@ -21,6 +21,11 @@ uv run mypy
 The tests run against a fake client fed by anonymized answers of real devices; they need no
 router and no running Home Assistant.
 
+CI also runs the tests on the oldest supported Home Assistant, `homeassistant` in `hacs.json`. To
+raise it, change README, `docs/installation.md` and
+`scripts/demo/requirements.txt` with it; a test compares them. The demo's `home-assistant-frontend`
+is the version that Home Assistant pins in its `package_constraints.txt`.
+
 ## Demo instance and screenshots
 
 `scripts/demo/` runs Home Assistant against two stand-in devices that answer like a router and an

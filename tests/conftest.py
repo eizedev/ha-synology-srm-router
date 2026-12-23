@@ -35,7 +35,7 @@ from aiosynologysrm import (
     WifiRadioStatus,
 )
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.synology_srm_router.const import (
     CONF_FAST_INTERVAL,
@@ -181,11 +181,6 @@ FINGERPRINTS: dict[str, str] = {}  # a certificate other than FINGERPRINT, per h
 # Hosts whose certificate a public authority vouches for: its DNS names. Others are self-signed.
 TRUSTED: dict[str, tuple[str, ...]] = {}
 ISSUER = "Example CA (E1)"
-
-
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
-    """Load the integration from custom_components in every test."""
 
 
 @pytest.fixture(autouse=True)

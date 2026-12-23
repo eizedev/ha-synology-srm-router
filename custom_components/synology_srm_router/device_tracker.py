@@ -204,14 +204,9 @@ class SrmTracker(ScannerEntity, RestoreEntity):
         """Unknown while no router or access point delivers client data."""
         return self._hub.anything_available
 
-    @property  # type: ignore[misc]  # final in Home Assistant 2026.10
+    @property
     def device_info(self) -> DeviceInfo:
-        """The client as a device, named as in SRM.
-
-        From Home Assistant 2026.11 a tracker provides its device. In 2026.10 the base class
-        marks this property final, for type checkers only; a tracker with device info is then
-        registered the usual way, instead of in a device of its own named after the host name.
-        """
+        """The client as a device, named as in SRM."""
         return DeviceInfo(
             connections={(CONNECTION_NETWORK_MAC, self._attr_mac_address or "")},
             name=self._client_name,
