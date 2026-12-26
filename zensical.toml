@@ -7,6 +7,7 @@ repo_name = "eizedev/ha-synology-srm-router"
 edit_uri = "edit/main/docs/"
 copyright = "MIT licensed · Unofficial, not affiliated with Synology Inc."
 extra_css = ["assets/site.css"]
+extra_javascript = ["assets/image-zoom.js"]
 nav = [
   { "Overview" = "index.md" },
   { "Installation" = "installation.md" },

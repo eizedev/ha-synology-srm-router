@@ -69,8 +69,8 @@ raise that minimum: [CONTRIBUTING.md](CONTRIBUTING.md#development-setup).
   this settings file, so keep these keys.
 - **Website**: `docs/` and `zensical.toml` are https://ha-synology-srm-router.eize.dev/, built by
   `.github/workflows/docs.yml` with the shared design from eizedev/brand (`docs-site/`);
-  `docs/assets/site.css` and the footer `overrides/partials/copyright.html` are copied in at build
-  time and not committed. Every repair has a page in
+  `docs/assets/site.css`, `docs/assets/image-zoom.js` and the footer
+  `overrides/partials/copyright.html` are copied in at build time and not committed. Every repair has a page in
   `docs/repairs/`, linked from the repair with `learn_more_url`; help links in the config flow
   point to sections of `docs/configuration.md` (`DOCS_*` in `config_flow.py`).
 - **Screenshots** come from the demo instance in `scripts/demo/` (CONTRIBUTING.md, "Demo instance
